@@ -1,3 +1,226 @@
-fn main() {
-    println!("Hello, world!");
+fn main() {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::borrow::Cow;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::rc::{Rc, Weak};
+
+    #[test]
+    fn test_greeter_rotates_greetings() {
+        let greeter = AustroHungarianGreeter::new();
+        assert_eq!(greeter.greet(), "Es lebe der Kaiser!");
+        assert_eq!(greeter.greet(), "Möge uns der Kaiser schützen!");
+        assert_eq!(greeter.greet(), "Éljen Ferenc József császár!");
+        assert_eq!(greeter.greet(), "Es lebe der Kaiser!");
+        assert_eq!(greeter.greet(), "Möge uns der Kaiser schützen!");
+    }
+
+    #[test]
+    fn test_greeters_are_independent() {
+        let first = AustroHungarianGreeter::new();
+        let second = AustroHungarianGreeter::new();
+        first.greet();
+        first.greet();
+        assert_eq!(second.greet(), "Es lebe der Kaiser!");
+        assert_eq!(first.greet(), "Éljen Ferenc József császár!");
+    }
+
+    #[test]
+    fn test_heap_or_stack_deref() {
+        fn length(s: &str) -> usize {
+            s.len()
+        }
+
+        let stack = HeapOrStack::Stack(String::from("abc"));
+        let heap = HeapOrStack::Heap(Box::new(String::from("abcd")));
+        assert_eq!(stack.len(), 3);
+        assert_eq!(heap.len(), 4);
+        assert_eq!(length(&stack), 3);
+        assert_eq!(&*heap, "abcd");
+    }
+
+    #[test]
+    fn test_heap_or_stack_deref_mut() {
+        let mut stack = HeapOrStack::Stack(vec![1, 2]);
+        let mut heap = HeapOrStack::Heap(Box::new(vec![1, 2]));
+        stack.push(3);
+        heap.push(3);
+        heap[0] = 10;
+        assert_eq!(*stack, [1, 2, 3]);
+        assert_eq!(*heap, [10, 2, 3]);
+    }
+
+    #[test]
+    fn test_canon_head_borrows_when_head_is_odd() {
+        let xs = VecDeque::from([3, 2, 4]);
+        match canon_head(&xs) {
+            Some(Cow::Borrowed(head)) => assert!(std::ptr::eq(head, &xs)),
+            _ => panic!("expected Some(Cow::Borrowed(_))"),
+        }
+    }
+
+    #[test]
+    fn test_canon_head_borrows_when_empty() {
+        let xs = VecDeque::new();
+        assert!(matches!(canon_head(&xs), Some(Cow::Borrowed(_))));
+    }
+
+    fn is_rotation_of(rotated: &VecDeque<i32>, original: &VecDeque<i32>) -> bool {
+        (0..original.len()).any(|k| {
+            let mut candidate = original.clone();
+            candidate.rotate_left(k);
+            candidate == *rotated
+        })
+    }
+
+    #[test]
+    fn test_canon_head_rotates() {
+        let xs = VecDeque::from([2, 4, 5, 6, 7]);
+        match canon_head(&xs) {
+            Some(Cow::Owned(rotated)) => {
+                assert!(is_rotation_of(&rotated, &xs));
+                assert_eq!(rotated[0] % 2, 1);
+            }
+            _ => panic!("expected Some(Cow::Owned(_))"),
+        }
+    }
+
+    #[test]
+    fn test_canon_head_all_even() {
+        let xs = VecDeque::from([2, 4, 6]);
+        assert!(canon_head(&xs).is_none());
+    }
+
+    fn test_file(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("lab8-{}-{name}", std::process::id()))
+    }
+
+    #[test]
+    fn test_cached_file_reads_once() {
+        let path = test_file("cached");
+        fs::write(&path, "first").unwrap();
+
+        let cached = CachedFile::new();
+        assert_eq!(cached.try_get(), None);
+        assert_eq!(cached.get(&path), "first");
+
+        fs::write(&path, "second").unwrap();
+        assert_eq!(cached.get(&path), "first");
+        assert_eq!(cached.try_get(), Some("first"));
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn test_shared_file_reads_lazily() {
+        let path = test_file("lazy");
+        let _ = fs::remove_file(&path);
+
+        // The file does not exist yet when the object is created.
+        let shared = SharedFile::new(path.clone());
+        fs::write(&path, "contents").unwrap();
+        assert_eq!(shared.get(), "contents");
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn test_shared_file_clones_share_buffer() {
+        let path = test_file("shared");
+        fs::write(&path, "first").unwrap();
+
+        let original = SharedFile::new(path.clone());
+        let copy = original.clone();
+        assert_eq!(copy.get(), "first");
+
+        fs::write(&path, "second").unwrap();
+        assert_eq!(original.get(), "first");
+        assert!(std::ptr::eq(original.get(), copy.get()));
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn test_vertex_new() {
+        let v = Vertex::new();
+        assert_eq!(v.data, 0);
+        assert!(v.out_edges_owned.is_empty());
+        assert!(v.out_edges.is_empty());
+        assert!(v.all_neighbours().is_empty());
+    }
+
+    #[test]
+    fn test_vertex_create_neighbour_and_link_to() {
+        let root = Rc::new(RefCell::new(Vertex::new()));
+        let child = root.borrow_mut().create_neighbour();
+        assert_eq!(child.borrow().data, 0);
+        assert_eq!(root.borrow().out_edges_owned.len(), 1);
+        assert!(Rc::ptr_eq(&root.borrow().out_edges_owned[0], &child));
+
+        child.borrow_mut().link_to(&root);
+        assert_eq!(child.borrow().out_edges.len(), 1);
+        assert_eq!(Rc::strong_count(&root), 1);
+        assert_eq!(Rc::weak_count(&root), 1);
+
+        let neighbours = child.borrow().all_neighbours();
+        assert_eq!(neighbours.len(), 1);
+        assert!(Rc::ptr_eq(&neighbours[0].upgrade().unwrap(), &root));
+    }
+
+    #[test]
+    fn test_vertex_all_neighbours_includes_owned_and_linked() {
+        let root = Rc::new(RefCell::new(Vertex::new()));
+        let a = root.borrow_mut().create_neighbour();
+        let b = root.borrow_mut().create_neighbour();
+        let other = Rc::new(RefCell::new(Vertex::new()));
+        root.borrow_mut().link_to(&other);
+
+        let neighbours = root.borrow().all_neighbours();
+        assert_eq!(neighbours.len(), 3);
+        for expected in [&a, &b, &other] {
+            assert!(neighbours.iter().any(|w| Rc::ptr_eq(&w.upgrade().unwrap(), expected)));
+        }
+    }
+
+    /// Follows the only edge of a vertex in a cycle.
+    fn next(vertex: &Rc<RefCell<Vertex>>) -> Rc<RefCell<Vertex>> {
+        let neighbours = vertex.borrow().all_neighbours();
+        assert_eq!(neighbours.len(), 1);
+        neighbours[0].upgrade().unwrap()
+    }
+
+    #[test]
+    fn test_cycle_visits_all_vertices_in_order() {
+        let start = cycle(5);
+        let first = start.borrow().data;
+        let mut current = Rc::clone(&start);
+        for i in 0..5 {
+            assert_eq!(current.borrow().data, (first + i) % 5);
+            current = next(&current);
+        }
+        assert!(Rc::ptr_eq(&current, &start));
+    }
+
+    #[test]
+    fn test_cycle_of_one() {
+        let start = cycle(1);
+        assert_eq!(start.borrow().data, 0);
+        assert!(Rc::ptr_eq(&next(&start), &start));
+    }
+
+    #[test]
+    fn test_cycle_does_not_leak() {
+        let start = cycle(4);
+        let mut weaks: Vec<Weak<RefCell<Vertex>>> = Vec::new();
+        let mut current = Rc::clone(&start);
+        for _ in 0..4 {
+            weaks.push(Rc::downgrade(&current));
+            current = next(&current);
+        }
+        drop(current);
+        drop(start);
+        assert!(weaks.iter().all(|w| w.upgrade().is_none()));
+    }
 }
