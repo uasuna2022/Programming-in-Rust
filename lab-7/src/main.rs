@@ -1,4 +1,41 @@
-fn main() {}
+use std::cell::Cell;
+
+#[derive(Default)]
+pub struct AustroHungarianGreeter {
+    count: Cell<usize>,
+}
+
+impl AustroHungarianGreeter {
+    pub fn new() -> Self {
+        Self {
+            count: Cell::new(0),
+        }
+    }
+
+    pub fn greet(&self) -> &'static str {
+        let current = self.count.get();
+        self.count.set(current + 1);
+
+        match current % 3 {
+            0 => "Es lebe der Kaiser!",
+            1 => "Möge uns der Kaiser schützen!",
+            _ => "Éljen Ferenc József császár!",
+        }
+    }
+}
+
+impl Drop for AustroHungarianGreeter {
+    fn drop(&mut self) {
+        println!("Ich habe {} mal gegrüßt", self.count.get());
+    }
+}
+
+fn main() {
+    let greeter = AustroHungarianGreeter::new();
+    for _ in 1..=5 {
+        println!("{}", greeter.greet());
+    }
+}
 
 #[cfg(test)]
 mod tests {
