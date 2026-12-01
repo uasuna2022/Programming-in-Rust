@@ -1,9 +1,10 @@
 use std::borrow::Cow;
-use std::cell::{Cell, OnceCell};
+use std::cell::{Cell, LazyCell, OnceCell, RefCell};
 use std::collections::VecDeque;
 use std::fs;
 use std::ops::{Deref, DerefMut};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::rc::{Rc, Weak};
 
 #[derive(Default)]
 pub struct AustroHungarianGreeter {
@@ -94,6 +95,77 @@ impl CachedFile {
     }
 }
 
+type LazyFileContent = LazyCell<String, Box<dyn FnOnce() -> String>>;
+
+#[derive(Clone)]
+pub struct SharedFile {
+    file: Rc<LazyFileContent>,
+}
+
+impl SharedFile {
+    pub fn new(path: PathBuf) -> Self {
+        Self {
+            file: Rc::new(LazyCell::new(Box::new(move || {
+                fs::read_to_string(&path).expect("failed to read file")
+            }))),
+        }
+    }
+
+    pub fn get(&self) -> &str {
+        &self.file
+    }
+}
+
+#[derive(Default)]
+pub struct Vertex {
+    pub out_edges_owned: Vec<Rc<RefCell<Vertex>>>,
+    pub out_edges: Vec<Weak<RefCell<Vertex>>>,
+    pub data: i32,
+}
+
+impl Vertex {
+    pub fn new() -> Self {
+        Self {
+            out_edges_owned: Vec::new(),
+            out_edges: Vec::new(),
+            data: 0,
+        }
+    }
+
+    pub fn create_neighbour(&mut self) -> Rc<RefCell<Vertex>> {
+        let neighbour = Rc::new(RefCell::new(Vertex::new()));
+        self.out_edges_owned.push(Rc::clone(&neighbour));
+        neighbour
+    }
+
+    pub fn link_to(&mut self, other: &Rc<RefCell<Vertex>>) {
+        self.out_edges.push(Rc::downgrade(other));
+    }
+
+    pub fn all_neighbours(&self) -> Vec<Weak<RefCell<Vertex>>> {
+        let mut neighbours: Vec<Weak<RefCell<Vertex>>> =
+            self.out_edges_owned.iter().map(Rc::downgrade).collect();
+        neighbours.extend(self.out_edges.iter().cloned());
+        neighbours
+    }
+}
+
+pub fn cycle(n: usize) -> Rc<RefCell<Vertex>> {
+    assert!(n > 0, "cycle length must be positive");
+
+    let start = Rc::new(RefCell::new(Vertex::new()));
+    let mut current = Rc::clone(&start);
+
+    for i in 1..n {
+        let next = current.borrow_mut().create_neighbour();
+        next.borrow_mut().data = i as i32;
+        current = next;
+    }
+
+    current.borrow_mut().link_to(&start);
+    start
+}
+
 fn main() {
     let greeter = AustroHungarianGreeter::new();
     for _ in 1..=5 {
@@ -115,6 +187,19 @@ fn main() {
     println!("cached before get: {:?}", cached.try_get());
     let cargo_toml = cached.get(Path::new("Cargo.toml"));
     println!("cached len: {}, try_get is_some: {}", cargo_toml.len(), cached.try_get().is_some());
+
+    let shared = SharedFile::new(PathBuf::from("Cargo.toml"));
+    let shared_clone = shared.clone();
+    println!("shared same ptr: {}", std::ptr::eq(shared.get(), shared_clone.get()));
+
+    let start = cycle(3);
+    let mut curr = Rc::clone(&start);
+    for _ in 1..=3 {
+        print!("v{} -> ", curr.borrow().data);
+        let next = curr.borrow().all_neighbours()[0].upgrade().unwrap();
+        curr = next;
+    }
+    println!("v{}", curr.borrow().data);
 }
 
 #[cfg(test)]
