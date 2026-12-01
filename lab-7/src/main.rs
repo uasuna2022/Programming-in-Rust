@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::ops::{Deref, DerefMut};
 
 #[derive(Default)]
 pub struct AustroHungarianGreeter {
@@ -30,11 +31,42 @@ impl Drop for AustroHungarianGreeter {
     }
 }
 
+pub enum HeapOrStack<T> {
+    Stack(T),
+    Heap(Box<T>),
+}
+
+impl<T> Deref for HeapOrStack<T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Stack(value) => value,
+            Self::Heap(boxed) => boxed,
+        }
+    }
+}
+
+impl<T> DerefMut for HeapOrStack<T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        match self {
+            Self::Stack(value) => value,
+            Self::Heap(boxed) => boxed,
+        }
+    }
+}
+
 fn main() {
     let greeter = AustroHungarianGreeter::new();
     for _ in 1..=5 {
         println!("{}", greeter.greet());
     }
+
+    let mut stack_val = HeapOrStack::Stack(String::from("Some string on the stack"));
+    let mut heap_val = HeapOrStack::Heap(Box::new(String::from("Some string on the heap")));
+    stack_val.push('!'); 
+    heap_val.push('!');
+    println!("{} (len={}), {} (len={})", *stack_val, stack_val.len(), *heap_val, heap_val.len());
 }
 
 #[cfg(test)]
