@@ -1,5 +1,9 @@
-use std::cell::Cell;
+use std::borrow::Cow;
+use std::cell::{Cell, OnceCell};
+use std::collections::VecDeque;
+use std::fs;
 use std::ops::{Deref, DerefMut};
+use std::path::Path;
 
 #[derive(Default)]
 pub struct AustroHungarianGreeter {
@@ -56,6 +60,40 @@ impl<T> DerefMut for HeapOrStack<T> {
     }
 }
 
+pub fn canon_head<'a>(xs: &'a VecDeque<i32>) -> Option<Cow<'a, VecDeque<i32>>> {
+    match xs.front() {
+        None => Some(Cow::Borrowed(xs)),
+        Some(&head) if head % 2 != 0 => Some(Cow::Borrowed(xs)),
+        Some(_) => {
+            let pos = xs.iter().position(|&x| x % 2 != 0)?;
+            let mut owned = xs.clone();
+            owned.rotate_left(pos);
+            Some(Cow::Owned(owned))
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct CachedFile {
+    cache: OnceCell<String>,
+}
+
+impl CachedFile {
+    pub fn new() -> Self {
+        Self {
+            cache: OnceCell::new(),
+        }
+    }
+
+    pub fn get(&self, path: &Path) -> &str {
+        self.cache.get_or_init(|| fs::read_to_string(path).expect("failed to read file"))
+    }
+
+    pub fn try_get(&self) -> Option<&str> {
+        self.cache.get().map(|s| s.as_str()) // here map is like match for Some(s) / None
+    }
+}
+
 fn main() {
     let greeter = AustroHungarianGreeter::new();
     for _ in 1..=5 {
@@ -64,9 +102,19 @@ fn main() {
 
     let mut stack_val = HeapOrStack::Stack(String::from("Some string on the stack"));
     let mut heap_val = HeapOrStack::Heap(Box::new(String::from("Some string on the heap")));
-    stack_val.push('!'); 
+    stack_val.push('!');
     heap_val.push('!');
     println!("{} (len={}), {} (len={})", *stack_val, stack_val.len(), *heap_val, heap_val.len());
+
+    let q1 = VecDeque::from([3, 2, 4]);
+    let q2 = VecDeque::from([2, 4, 5, 6]);
+    println!("canon_head q1: {:?}", canon_head(&q1));
+    println!("canon_head q2: {:?}", canon_head(&q2));
+
+    let cached = CachedFile::new();
+    println!("cached before get: {:?}", cached.try_get());
+    let cargo_toml = cached.get(Path::new("Cargo.toml"));
+    println!("cached len: {}, try_get is_some: {}", cargo_toml.len(), cached.try_get().is_some());
 }
 
 #[cfg(test)]
