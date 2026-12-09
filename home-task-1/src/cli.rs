@@ -58,24 +58,8 @@ mod tests {
         assert_eq!(defaults.delay, 100);
         assert!(defaults.pattern.is_none());
 
-        let custom = Cli::try_parse_from([
-            "app",
-            "-r",
-            "ant",
-            "-f",
-            "patterns/ant_single.txt",
-            "-w",
-            "30",
-            "-H",
-            "15",
-            "-e",
-            "wrap",
-            "-n",
-            "50",
-            "-t",
-            "25",
-        ])
-        .unwrap();
+        let custom = Cli::try_parse_from(["app", "-r", "ant", "-f", "patterns/ant_single.txt",
+            "-w", "30", "-H", "15", "-e", "wrap", "-n", "50", "-t", "25"]).unwrap();
         assert_eq!(custom.rule, "ant");
         assert_eq!(custom.width, 30);
         assert_eq!(custom.height, 15);
