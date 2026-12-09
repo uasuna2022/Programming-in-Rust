@@ -13,6 +13,35 @@ pub enum Error {
     #[error("invalid grid dimensions {height}x{width}: both must be greater than zero")]
     InvalidDimensions { height: usize, width: usize },
 
+    #[error("unknown symbol '{symbol}' at line {line}, column {col}")]
+    UnknownSymbol {
+        symbol: char,
+        line: usize,
+        col: usize,
+    },
+
+    #[error("uneven row length at line {line}: expected {expected}, found {found}")]
+    UnevenRows {
+        expected: usize,
+        found: usize,
+        line: usize,
+    },
+
+    #[error("pattern is empty")]
+    EmptyPattern,
+
+    #[error(
+        "pattern ({pattern_h}x{pattern_w}) does not fit at ({offset_row}, {offset_col}) in grid ({grid_h}x{grid_w})"
+    )]
+    PatternDoesNotFit {
+        pattern_h: usize,
+        pattern_w: usize,
+        offset_row: usize,
+        offset_col: usize,
+        grid_h: usize,
+        grid_w: usize,
+    },
+
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
 }
@@ -24,7 +53,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn formats_error_variants() {
+    fn formats_grid_and_io_errors() {
         let oob = Error::OutOfBounds {
             row: 3,
             col: 5,
@@ -44,5 +73,34 @@ mod tests {
             "missing",
         ));
         assert!(io_err.to_string().contains("missing"));
+    }
+
+    #[test]
+    fn formats_pattern_errors() {
+        let sym = Error::UnknownSymbol {
+            symbol: '?',
+            line: 2,
+            col: 4,
+        };
+        assert!(sym.to_string().contains("line 2, column 4"));
+
+        let uneven = Error::UnevenRows {
+            expected: 3,
+            found: 2,
+            line: 2,
+        };
+        assert!(uneven.to_string().contains("line 2"));
+
+        assert!(Error::EmptyPattern.to_string().contains("empty"));
+
+        let no_fit = Error::PatternDoesNotFit {
+            pattern_h: 5,
+            pattern_w: 5,
+            offset_row: 1,
+            offset_col: 1,
+            grid_h: 4,
+            grid_w: 4,
+        };
+        assert!(no_fit.to_string().contains("5x5"));
     }
 }
