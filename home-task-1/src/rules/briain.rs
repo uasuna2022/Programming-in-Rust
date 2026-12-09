@@ -1,3 +1,5 @@
+use rand::Rng;
+
 use crate::cell::{Rule, Neighbourhood, Cell};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -23,6 +25,14 @@ impl Cell for BriainCell {
             BriainCell::On => '#',
             BriainCell::Off => '.',
             BriainCell::Dying => 'o',
+        }
+    }
+
+    fn random<R: Rng>(rng: &mut R) -> Self {
+        match rng.random_range(0..100u8) {
+            0..25 => BriainCell::On,
+            25..35 => BriainCell::Dying,
+            _ => BriainCell::Off,
         }
     }
 }

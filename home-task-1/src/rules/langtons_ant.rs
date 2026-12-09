@@ -1,4 +1,8 @@
+use rand::Rng;
+
 use crate::cell::{Cell, Neighbourhood, Rule};
+use crate::error::Result;
+use crate::grid::{EdgeMode, Grid};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Color {
@@ -86,6 +90,35 @@ impl Cell for AntCell {
             'W' => Some(AntCell::WithAnt(Color::Black, Direction::West)),
             _ => None,
         }
+    }
+
+    fn random<R: Rng>(rng: &mut R) -> Self {
+        if rng.random_bool(0.5) {
+            AntCell::Empty(Color::Black)
+        } else {
+            AntCell::Empty(Color::White)
+        }
+    }
+
+    fn random_grid<R: Rng>(height: usize, width: usize,
+        edge_mode: EdgeMode, rng: &mut R) -> Result<Grid<Self>> {
+        let mut grid = Grid::new(height, width, edge_mode)?;
+        for r in 0..height {
+            for c in 0..width {
+                grid.set(r, c, Self::random(rng))?;
+            }
+        }
+        let dir = match rng.random_range(0..4u8) {
+            0 => Direction::North,
+            1 => Direction::East,
+            2 => Direction::South,
+            _ => Direction::West,
+        };
+        let center_color = match *grid.get(height / 2, width / 2)? {
+            AntCell::Empty(color) | AntCell::WithAnt(color, _) => color,
+        };
+        grid.set(height / 2, width / 2, AntCell::WithAnt(center_color, dir))?;
+        Ok(grid)
     }
 }
 
@@ -175,5 +208,20 @@ mod tests {
 
         assert_eq!(dead.step(&LangtonsAnt).to_string(), "..#\n...\n...");
         assert_eq!(wrap.step(&LangtonsAnt).to_string(), ">.#\n...\n...");
+    }
+
+    #[test]
+    fn random_grid_places_single_ant_at_center() {
+        let grid = Grid::<AntCell>::random(5, 5, EdgeMode::Dead).unwrap();
+        for r in 0..5 {
+            for c in 0..5 {
+                let cell = grid.get(r, c).unwrap();
+                if (r, c) == (2, 2) {
+                    assert!(matches!(cell, AntCell::WithAnt(_, _)));
+                } else {
+                    assert!(matches!(cell, AntCell::Empty(_)));
+                }
+            }
+        }
     }
 }

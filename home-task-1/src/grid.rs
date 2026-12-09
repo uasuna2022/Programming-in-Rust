@@ -30,6 +30,11 @@ impl<C: Cell> Grid<C> {
         })
     }
 
+    pub fn random(height: usize, width: usize, edge_mode: EdgeMode) -> Result<Self> {
+        let mut rng = rand::rng();
+        C::random_grid(height, width, edge_mode, &mut rng)
+    }
+
     pub fn height(&self) -> usize {
         self.height
     }
@@ -150,6 +155,14 @@ mod tests {
                 _ => None,
             }
         }
+
+        fn random<R: rand::Rng>(rng: &mut R) -> Self {
+            if rng.random_bool(0.5) {
+                BitCell::One
+            } else {
+                BitCell::Zero
+            }
+        }
     }
 
     struct ShiftEastRule;
@@ -220,5 +233,17 @@ mod tests {
         grid.set(0, 1, BitCell::One).unwrap();
         grid.set(1, 2, BitCell::One).unwrap();
         assert_eq!(grid.to_string(), ".#.\n..#");
+    }
+
+    #[test]
+    fn random_grid_respects_dimensions_and_rejects_zero() {
+        let grid = Grid::<BitCell>::random(3, 4, EdgeMode::Wrap).unwrap();
+        assert_eq!(grid.height(), 3);
+        assert_eq!(grid.width(), 4);
+        assert_eq!(grid.edge_mode(), EdgeMode::Wrap);
+        assert!(matches!(
+            Grid::<BitCell>::random(0, 4, EdgeMode::Dead),
+            Err(Error::InvalidDimensions { .. })
+        ));
     }
 }

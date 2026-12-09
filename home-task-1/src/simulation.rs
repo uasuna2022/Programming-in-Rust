@@ -63,6 +63,14 @@ mod tests {
                 _ => None,
             }
         }
+
+        fn random<R: rand::Rng>(rng: &mut R) -> Self {
+            if rng.random_bool(0.5) {
+                ToggleCell::On
+            } else {
+                ToggleCell::Off
+            }
+        }
     }
 
     struct FlipRule;

@@ -1,10 +1,25 @@
-/// ANSI escape sequence that resets terminal text styling.
-// pub const ANSI_RESET: &str = "\x1b[0m";
+use rand::Rng;
+
+use crate::error::Result;
+use crate::grid::{EdgeMode, Grid};
 
 pub trait Cell: Clone + PartialEq + Default {
     fn to_char(&self) -> char;
 
     fn from_char(ch: char) -> Option<Self>;
+
+    fn random<R: Rng>(rng: &mut R) -> Self;
+
+    fn random_grid<R: Rng>(height: usize, width: usize, 
+        edge_mode: EdgeMode, rng: &mut R) -> Result<Grid<Self>> {
+        let mut grid = Grid::new(height, width, edge_mode)?;
+        for r in 0..height {
+            for c in 0..width {
+                grid.set(r, c, Self::random(rng))?;
+            }
+        }
+        Ok(grid)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +87,14 @@ mod tests {
                 '.' => Some(DummyCell::Empty),
                 '#' => Some(DummyCell::Filled),
                 _ => None,
+            }
+        }
+
+        fn random<R: Rng>(rng: &mut R) -> Self {
+            if rng.random_bool(0.5) {
+                DummyCell::Filled
+            } else {
+                DummyCell::Empty
             }
         }
     }

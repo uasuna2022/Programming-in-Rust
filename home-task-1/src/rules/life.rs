@@ -1,3 +1,5 @@
+use rand::Rng;
+
 use crate::cell::{Cell, Neighbourhood, Rule};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -20,6 +22,14 @@ impl Cell for LifeCell {
             '.' => Some(LifeCell::Dead),
             '#' => Some(LifeCell::Alive),
             _ => None,
+        }
+    }
+
+    fn random<R: Rng>(rng: &mut R) -> Self {
+        if rng.random_bool(0.25) {
+            LifeCell::Alive
+        } else {
+            LifeCell::Dead
         }
     }
 }

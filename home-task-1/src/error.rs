@@ -42,6 +42,9 @@ pub enum Error {
         grid_w: usize,
     },
 
+    #[error("unknown rule '{0}'")]
+    UnknownRule(String),
+
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
 }
@@ -73,6 +76,9 @@ mod tests {
             "missing",
         ));
         assert!(io_err.to_string().contains("missing"));
+
+        let rule_err = Error::UnknownRule("foo".to_string());
+        assert!(rule_err.to_string().contains("foo"));
     }
 
     #[test]
