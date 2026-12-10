@@ -3,10 +3,16 @@ use rand::Rng;
 use crate::error::Result;
 use crate::grid::{EdgeMode, Grid};
 
+pub const ANSI_RESET: &str = "\x1b[0m";
+
 pub trait Cell: Clone + PartialEq + Default {
     fn to_char(&self) -> char;
 
     fn from_char(ch: char) -> Option<Self>;
+
+    fn ansi_color(&self) -> &'static str {
+        ""
+    }
 
     fn random<R: Rng>(rng: &mut R) -> Self;
 

@@ -25,6 +25,13 @@ impl Cell for LifeCell {
         }
     }
 
+    fn ansi_color(&self) -> &'static str {
+        match self {
+            LifeCell::Dead => "\x1b[90m",
+            LifeCell::Alive => "\x1b[92m",
+        }
+    }
+
     fn random<R: Rng>(rng: &mut R) -> Self {
         if rng.random_bool(0.25) {
             LifeCell::Alive
@@ -88,5 +95,14 @@ mod tests {
         }
         assert_eq!(dead.step(&GameOfLife).to_string(), ".#..\n.#..\n....\n....");
         assert_eq!(wrap.step(&GameOfLife).to_string(), ".#..\n.#..\n....\n.#..");
+    }
+
+    #[test]
+    fn colored_display_uses_library_ansi_codes() {
+        let mut grid = Grid::new(1, 2, EdgeMode::Dead).unwrap();
+        grid.set(0, 1, LifeCell::Alive).unwrap();
+        let colored = grid.display_colored();
+        assert!(colored.contains("\x1b[90m.\x1b[0m"));
+        assert!(colored.contains("\x1b[92m#\x1b[0m"));
     }
 }

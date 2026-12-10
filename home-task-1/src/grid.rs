@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::cell::{Cell, Rule};
+use crate::cell::{ANSI_RESET, Cell, Rule};
 use crate::error::{Error, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,6 +110,27 @@ impl<C: Cell> Grid<C> {
             edge_mode: self.edge_mode,
             cells: next_cells,
         }
+    }
+
+    pub fn display_colored(&self) -> String {
+        let mut out = String::new();
+        for row in 0..self.height {
+            for col in 0..self.width {
+                let cell = &self.cells[row * self.width + col];
+                let color = cell.ansi_color();
+                if color.is_empty() {
+                    out.push(cell.to_char());
+                } else {
+                    out.push_str(color);
+                    out.push(cell.to_char());
+                    out.push_str(ANSI_RESET);
+                }
+            }
+            if row + 1 < self.height {
+                out.push('\n');
+            }
+        }
+        out
     }
 }
 
@@ -233,6 +254,7 @@ mod tests {
         grid.set(0, 1, BitCell::One).unwrap();
         grid.set(1, 2, BitCell::One).unwrap();
         assert_eq!(grid.to_string(), ".#.\n..#");
+        assert_eq!(grid.display_colored(), ".#.\n..#");
     }
 
     #[test]

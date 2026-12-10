@@ -43,7 +43,7 @@ fn build_grid<C: Cell>(args: &Cli) -> Result<Grid<C>> {
 fn animate<C: Cell, R: Rule<C>>(sim: &mut Simulation<C, R>, steps: usize, delay_ms: u64) -> Result<()> {
     for step in 0..=steps {
         print!("\x1b[2J\x1b[H");
-        println!("Generation: {}\n{}", sim.generation(), sim.grid());
+        println!("Generation: {}\n{}", sim.generation(), sim.grid().display_colored());
         io::stdout().flush()?;
         if step < steps {
             thread::sleep(Duration::from_millis(delay_ms));

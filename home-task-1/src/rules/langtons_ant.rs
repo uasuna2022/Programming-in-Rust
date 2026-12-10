@@ -92,6 +92,14 @@ impl Cell for AntCell {
         }
     }
 
+    fn ansi_color(&self) -> &'static str {
+        match self {
+            AntCell::Empty(Color::White) => "\x1b[97m",
+            AntCell::Empty(Color::Black) => "\x1b[90m",
+            AntCell::WithAnt(_, _) => "\x1b[91m",
+        }
+    }
+
     fn random<R: Rng>(rng: &mut R) -> Self {
         if rng.random_bool(0.5) {
             AntCell::Empty(Color::Black)
@@ -223,5 +231,20 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn colored_display_uses_consistent_ant_color() {
+        let mut grid = Grid::new(1, 4, EdgeMode::Dead).unwrap();
+        grid.set(0, 1, AntCell::Empty(Color::Black)).unwrap();
+        grid.set(0, 2, AntCell::WithAnt(Color::White, Direction::North))
+            .unwrap();
+        grid.set(0, 3, AntCell::WithAnt(Color::Black, Direction::North))
+            .unwrap();
+        let colored = grid.display_colored();
+        assert!(colored.contains("\x1b[97m.\x1b[0m"));
+        assert!(colored.contains("\x1b[90m#\x1b[0m"));
+        assert!(colored.contains("\x1b[91m^\x1b[0m"));
+        assert!(colored.contains("\x1b[91mN\x1b[0m"));
     }
 }
