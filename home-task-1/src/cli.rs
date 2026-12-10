@@ -21,7 +21,8 @@ impl EdgeArg {
 #[derive(Debug, Parser)]
 #[command(name = "home-task-1", about = "Cellular automata simulator")]
 pub struct Cli {
-    #[arg(short = 'r', long = "rule", default_value = "life")]
+    /// [default: life] [possible values: life, brain/briain, ant, B<0-8>/S<0-8>]
+    #[arg(short = 'r', long = "rule", default_value = "life", hide_default_value = true)]
     pub rule: String,
 
     #[arg(short = 'f', long = "pattern")]
