@@ -7,14 +7,14 @@ use std::time::Duration;
 
 use clap::Parser;
 use cli::Cli;
-use home_task_1::cell::{Cell, Rule};
-use home_task_1::error::{Error, Result};
-use home_task_1::grid::Grid;
-use home_task_1::pattern::{load_pattern_file, paste_centered};
-use home_task_1::rules::briain::{Briain, BriainCell};
-use home_task_1::rules::langtons_ant::{AntCell, LangtonsAnt};
-use home_task_1::rules::life::{GameOfLife, LifeCell, LifeLike};
-use home_task_1::simulation::Simulation;
+use cell_automata::cell::{Cell, Rule};
+use cell_automata::error::{Error, Result};
+use cell_automata::grid::Grid;
+use cell_automata::pattern::{load_pattern_file, paste_centered};
+use cell_automata::rules::briain::{Briain, BriainCell};
+use cell_automata::rules::langtons_ant::{AntCell, LangtonsAnt};
+use cell_automata::rules::life::{GameOfLife, LifeCell, LifeLike};
+use cell_automata::simulation::Simulation;
 
 fn main() -> ExitCode {
     let args = Cli::parse();
