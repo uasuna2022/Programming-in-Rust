@@ -42,6 +42,9 @@ pub enum Error {
         grid_w: usize,
     },
 
+    #[error("invalid rule string '{0}': expected B<digits>/S<digits> (digits 0-8)")]
+    InvalidRuleString(String),
+
     #[error("unknown rule '{0}'")]
     UnknownRule(String),
 
@@ -79,6 +82,9 @@ mod tests {
 
         let rule_err = Error::UnknownRule("foo".to_string());
         assert!(rule_err.to_string().contains("foo"));
+
+        let bad_spec = Error::InvalidRuleString("B9/S23".to_string());
+        assert!(bad_spec.to_string().contains("B9/S23"));
     }
 
     #[test]

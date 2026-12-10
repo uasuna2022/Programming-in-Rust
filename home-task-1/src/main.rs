@@ -13,7 +13,7 @@ use home_task_1::grid::Grid;
 use home_task_1::pattern::{load_pattern_file, paste_centered};
 use home_task_1::rules::briain::{Briain, BriainCell};
 use home_task_1::rules::langtons_ant::{AntCell, LangtonsAnt};
-use home_task_1::rules::life::{GameOfLife, LifeCell};
+use home_task_1::rules::life::{GameOfLife, LifeCell, LifeLike};
 use home_task_1::simulation::Simulation;
 
 fn main() -> ExitCode {
@@ -70,6 +70,12 @@ fn run(args: &Cli) -> Result<()> {
             let mut sim = Simulation::new(grid, LangtonsAnt);
             animate(&mut sim, args.steps, args.delay)
         }
+        other if other.contains('/') => {
+            let rule = LifeLike::parse(other)?;
+            let grid = build_grid::<LifeCell>(args)?;
+            let mut sim = Simulation::new(grid, rule);
+            animate(&mut sim, args.steps, args.delay)
+        }
         other => Err(Error::UnknownRule(other.to_string())),
     }
 }
@@ -79,9 +85,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rejects_unknown_rule() {
+    fn rejects_unknown_rule_and_invalid_rule_string() {
         let args = Cli::try_parse_from(["app", "-r", "unknown", "-n", "0"]).unwrap();
         assert!(matches!(run(&args), Err(Error::UnknownRule(_))));
+
+        let bad_bs = Cli::try_parse_from(["app", "--rule", "B9/S23", "-n", "0"]).unwrap();
+        assert!(matches!(run(&bad_bs), Err(Error::InvalidRuleString(_))));
     }
 
     #[test]
