@@ -43,21 +43,41 @@ pub fn total_area_dyn(items: &[Box<dyn Shape>]) -> f64 {
 
 pub trait Transform {
     fn name(&self) -> &str;
-    fn apply<T>(&self, x: T) -> T
-    where
-        T: Copy;
+    fn apply(&self, x: f64) -> f64;
 }
 
 pub struct Add {
     pub k: f64,
 }
 
+impl Transform for Add {
+    fn name(&self) -> &str {
+        "add"
+    }
+
+    fn apply(&self, x: f64) -> f64 {
+        x + self.k
+    }
+}
+
 pub struct Mul {
     pub k: f64,
 }
 
+impl Transform for Mul {
+    fn name(&self) -> &str {
+        "mul"
+    }
+
+    fn apply(&self, x: f64) -> f64 {
+        x * self.k
+    }
+}
+
 pub fn apply_all_dyn(seq: &mut [f64], t: &dyn Transform) {
-    todo!()
+    for x in seq.iter_mut() {
+        *x = t.apply(*x);
+    }
 }
 
 // 3
