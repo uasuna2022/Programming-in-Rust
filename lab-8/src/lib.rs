@@ -32,11 +32,11 @@ impl Shape for Circle {
 }
 
 pub fn total_area_generic<T: Shape>(items: &[T]) -> f64 {
-    todo!()
+    items.iter().map(|item| item.area()).sum()
 }
 
-pub fn total_area_dyn() -> f64 {
-    todo!()
+pub fn total_area_dyn(items: &[Box<dyn Shape>]) -> f64 {
+    items.iter().map(|item| item.area()).sum()
 }
 
 // 2
