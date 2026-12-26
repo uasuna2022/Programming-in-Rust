@@ -83,7 +83,7 @@ pub fn apply_all_dyn(seq: &mut [f64], t: &dyn Transform) {
 // 3
 
 pub fn sum_all_i32(boxes: &[Box<dyn Any>]) -> i32 {
-    todo!()
+     boxes.iter().filter_map(|b| b.downcast_ref::<i32>()).sum()
 }
 
 // 4
